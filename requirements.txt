@@ -1,0 +1,8 @@
+onnxruntime
+numpy
+scipy
+pillow
+opencv-python-headless
+pymupdf
+flask
+uharfbuzz
