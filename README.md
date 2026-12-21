@@ -13,7 +13,7 @@ Works best on books printed in **Mongolian Baiti**; other fonts give lower accur
 
 ## Setup (once)
 
-1. Install **Python 3.12** from <https://www.python.org/downloads/> – tick **"Add python.exe to PATH"**.
+1. Install **Python 3.13** (any 3.10–3.14 works; **not 3.15**, onnxruntime does not support it yet) from <https://www.python.org/downloads/windows/> – tick **"Add python.exe to PATH"**. If you skip this, `Setup.bat` offers to install it for you.
 2. Download this repository (green **Code** button → *Download ZIP*) and unzip it.
 3. Double-click **`Setup.bat`** (installs the libraries into a `.venv` folder, ~300 MB).
 
