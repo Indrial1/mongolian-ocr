@@ -38,3 +38,18 @@ The font Mongolian Baiti comes with Windows (`C:\Windows\Fonts\monbaiti.ttf`) an
 
 The line normalisation in `app/ocr_engine.py` is taken from Kraken
 (`kraken/lib/lineest.py`, © Benjamin Kiessling, Apache License 2.0).
+
+## Data sources
+
+The recognition model is trained only on **synthetic** line images rendered from text.
+The text, and the word lists in `app/lexicon*.json` (single words with frequencies and
+neighbouring-word counts, no running text), come from:
+
+- **Sentence database (≈50,000 sentences):**
+  Shen Yingli, Bao Wugedele, Zhao Xiaobing. *Mongolian-Chinese Machine Translation Correction Dataset* [DS/OL]. V2.
+  Science Data Bank, 2022. https://doi.org/10.11922/sciencedb.j00001.00354 (CSTR:31253.11.sciencedb.j00001.00354)
+- **Inner Mongolia University journals** (nom.imu.edu.cn, mgx.imu.edu.cn) and Mongolian-language news sites
+  (mwnew.nmgqq.com.cn, mongolian.news.cn), crawled politely (robots.txt respected) for personal research use.
+  Only word statistics derived from these texts are included here, not the texts themselves.
+
+Case suffixes in the training text were made consistent with vowel-harmony rules (`suffix_rules.py`).
