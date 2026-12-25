@@ -48,6 +48,9 @@ neighbouring-word counts, no running text), come from:
 - **Sentence database (≈50,000 sentences):**
   Shen Yingli, Bao Wugedele, Zhao Xiaobing. *Mongolian-Chinese Machine Translation Correction Dataset* [DS/OL]. V2.
   Science Data Bank, 2022. https://doi.org/10.11922/sciencedb.j00001.00354 (CSTR:31253.11.sciencedb.j00001.00354)
+- **Daily question-and-answer corpus (≈83,000 unique utterances):**
+  te ri ge le hu, Siriguleng Wang. *Mongolian daily question and answer corpus dataset* [DS/OL]. V1.
+  Science Data Bank, 2022. https://doi.org/10.11922/sciencedb.j00001.00347 (CSTR:31253.11.sciencedb.j00001.00347)
 - **Inner Mongolia University journals** (nom.imu.edu.cn, mgx.imu.edu.cn) and Mongolian-language news sites
   (mwnew.nmgqq.com.cn, mongolian.news.cn), crawled politely (robots.txt respected) for personal research use.
   Only word statistics derived from these texts are included here, not the texts themselves.
