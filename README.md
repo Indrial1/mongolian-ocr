@@ -41,6 +41,8 @@ The line normalisation in `app/ocr_engine.py` is taken from Kraken
 
 ## Data sources
 
+![Where the training text comes from](docs/data_sources.svg)
+
 The recognition model is trained only on **synthetic** line images rendered from text.
 The text, and the word lists in `app/lexicon*.json` (single words with frequencies and
 neighbouring-word counts, no running text), come from:
