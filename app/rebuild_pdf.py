@@ -26,18 +26,47 @@ from cut_columns import ink_mask, imread_u
 
 
 def erase_text(bgr, boxes):
-    ink = ink_mask(bgr)
-    mask = np.zeros(ink.shape, np.uint8)
+    """Remove the printed text inside the column boxes and fill the holes with the
+    paper behind it: smooth colour (pixel by pixel, keeps gradients) plus paper grain.
+
+    Text pixels = everything clearly darker than the local paper, so punctuation
+    dots and the grey anti-aliased edges of letters go too (not only big letters)."""
+    H, W = bgr.shape[:2]
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    region = np.zeros((H, W), np.uint8)
     for x0, y0, x1, y1 in boxes:
-        m = 6
-        mask[max(0, y0 - m):y1 + m, max(0, x0 - m):x1 + m] = ink[max(0, y0 - m):y1 + m, max(0, x0 - m):x1 + m]
-    mask = cv2.dilate(mask, np.ones((7, 7), np.uint8))
-    out = bgr.copy()
-    for x0, y0, x1, y1 in boxes:          # inpaint box by box (fast, local)
-        m = 20
-        ys, xs = slice(max(0, y0 - m), y1 + m), slice(max(0, x0 - m), x1 + m)
-        out[ys, xs] = cv2.inpaint(bgr[ys, xs], mask[ys, xs], 5, cv2.INPAINT_TELEA)
-    return out
+        m = 10
+        region[max(0, y0 - m):y1 + m, max(0, x0 - m):x1 + m] = 255
+    if not region.any():
+        return bgr.copy()
+    # local paper brightness: max filter removes dark strokes, blur smooths it
+    k = max(9, int(np.median([b[2] - b[0] for b in boxes]) * 0.6)) | 1
+    paper = cv2.GaussianBlur(cv2.dilate(gray, np.ones((k, k), np.uint8)), (0, 0), k / 2)
+    dark = (gray.astype(np.int16) < paper.astype(np.int16) - 18).astype(np.uint8) * 255
+    mask = cv2.bitwise_and(cv2.dilate(dark, np.ones((5, 5), np.uint8)), region)
+
+    # paper colour: inpaint a 1/4-size copy (fast, smooth), scale back up
+    f = 4
+    small = cv2.resize(bgr, (W // f, H // f), interpolation=cv2.INTER_AREA)
+    msmall = cv2.dilate(cv2.resize(mask, (W // f, H // f), interpolation=cv2.INTER_AREA), np.ones((3, 3), np.uint8))
+    msmall = (msmall > 0).astype(np.uint8) * 255
+    fill = cv2.inpaint(small, msmall, 3, cv2.INPAINT_TELEA)
+    fill = cv2.GaussianBlur(cv2.resize(fill, (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), 2)
+
+    # paper grain: same noise level as the clean paper around the columns
+    near = cv2.bitwise_and(cv2.dilate(region, np.ones((41, 41), np.uint8)), cv2.bitwise_not(cv2.dilate(dark, np.ones((9, 9), np.uint8))))
+    diff = bgr.astype(np.float32) - fill.astype(np.float32)
+    sel = near > 0
+    sd = diff[sel].std(axis=0) if sel.sum() > 500 else np.array([3.0, 3.0, 3.0])
+    sd = np.clip(sd, 0, 12)
+    noise = np.random.default_rng(0).normal(0, 1, bgr.shape).astype(np.float32) * sd
+    noise = cv2.GaussianBlur(noise, (0, 0), 0.7)
+    filled = np.clip(fill.astype(np.float32) + noise, 0, 255)
+
+    # soft edge so no outline shows where the text was
+    alpha = cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), 1.5)[..., None]
+    alpha = np.clip(alpha * 1.6, 0, 1)
+    return (bgr.astype(np.float32) * (1 - alpha) + filled * alpha).astype(np.uint8)
 
 
 def page_html(layout, bg_jpg, placeholder_words, rng):
@@ -56,22 +85,57 @@ def page_html(layout, bg_jpg, placeholder_words, rng):
             f'width:{(x1 - x0) / W * 100:.3f}%;height:{(y1 - y0) / H * 100:.3f}%">'
             f'{html.escape(fill or text)}</div>')
     b64 = base64.b64encode(bg_jpg).decode()
-    return (f'<section class="page" style="background-image:url(data:image/jpeg;base64,{b64})">'
-            + "".join(cols) + "</section>")
+    pw, ph = page_mm(W, H)
+    name = f"p{page_html.n}"; page_html.n += 1
+    rule = f"@page {name} {{ size: {pw:.1f}mm {ph:.1f}mm; margin: 0; }}"
+    return rule, (f'<section class="page" style="page:{name};width:{pw:.1f}mm;height:{ph:.1f}mm;'
+                  f'background-image:url(data:image/jpeg;base64,{b64})">' + "".join(cols) + "</section>")
+
+
+page_html.n = 0
+
+
+def page_mm(W, H):
+    """Page size with the scan's own proportions (A4 width for portrait pages,
+    A4 height-width for landscape ones), so nothing is stretched."""
+    if W <= H:
+        return 210.0, 210.0 * H / W
+    return 297.0, 297.0 * H / W
 
 
 FIT_JS = """
 () => {
-  for (const el of document.querySelectorAll('.col')) {
+  // 1) largest font size at which each column's text fits its box
+  const cols = [...document.querySelectorAll('.col')];
+  const fit = new Map();
+  for (const el of cols) {
     const w = el.clientWidth, h = el.clientHeight;
     let fs = w * 0.72;
     el.style.fontSize = fs + 'px';
     if (el.dataset.fill === '1') {               // placeholder: drop words until it fits
       let words = el.textContent.split(' ');
       while (words.length > 1 && el.scrollHeight > h + 1) { words.pop(); el.textContent = words.join(' '); }
-    } else {                                     // real text: shrink the font until it fits
-      while (fs > 4 && el.scrollHeight > h + 1) { fs *= 0.96; el.style.fontSize = fs + 'px'; }
+    } else {
+      while (fs > 4 && el.scrollHeight > h + 1) { fs *= 0.97; el.style.fontSize = fs + 'px'; }
     }
+    fit.set(el, {fs, start: w * 0.72, w, page: el.parentElement});
+  }
+  // 2) columns of one text block share one size: neighbours on the same page with a
+  //    similar width get the median size of the full columns (short last lines of a
+  //    paragraph no longer come out bigger). Never larger than a column's own fit.
+  const groups = [];
+  for (const el of cols) {
+    const f = fit.get(el);
+    let g = groups.find(g => g.page === f.page && Math.abs(g.w - f.w) < 0.25 * g.w);
+    if (!g) { g = {page: f.page, w: f.w, els: []}; groups.push(g); }
+    g.els.push(el);
+  }
+  for (const g of groups) {
+    const full = g.els.map(e => fit.get(e)).filter(f => f.fs < f.start * 0.995).map(f => f.fs).sort((a, b) => a - b);
+    const all = g.els.map(e => fit.get(e).fs).sort((a, b) => a - b);
+    const pick = full.length ? full : all;
+    const target = pick[Math.floor(pick.length / 2)];
+    for (const el of g.els) el.style.fontSize = Math.min(target, fit.get(el).fs) + 'px';
   }
 }
 """
@@ -104,13 +168,14 @@ def main():
     font_url = Path(a.font).resolve().as_uri()
     doc = f"""<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face {{ font-family: mb; src: url("{font_url}"); }}
-@page {{ size: A4; margin: 0; }}
+@page {{ margin: 0; }}
+{chr(10).join(r for r, _ in pages)}
 html, body {{ margin: 0; }}
-.page {{ position: relative; width: 210mm; height: 297mm; background-size: 100% 100%;
+.page {{ position: relative; background-size: 100% 100%;
         page-break-after: always; overflow: hidden; }}
 .col {{ position: absolute; writing-mode: vertical-lr; font-family: mb, "Times New Roman", serif;
        white-space: nowrap; line-height: 1.15; color: #111; overflow: visible; }}
-</style></head><body>{''.join(pages)}</body></html>"""
+</style></head><body>{''.join(h for _, h in pages)}</body></html>"""
     tmp = Path(a.out).with_suffix(".html")
     tmp.write_text(doc, encoding="utf-8")
 

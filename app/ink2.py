@@ -18,6 +18,25 @@ def text_scale(ink):
     return float(np.median(ws)) if len(ws) else 20.0
 
 
+def text_block(region, colw):
+    """True if a wide blob is really several narrow text columns side by side
+    (e.g. small-print footnotes set close together): the ink profile across it
+    has clear gaps between strips about one column wide. Pictures have no such gaps."""
+    prof = (region > 0).sum(axis=0).astype(float)
+    if prof.max() <= 0:
+        return False
+    prof = np.convolve(prof, np.ones(3) / 3, mode="same")
+    on = prof > 0.12 * prof.max()
+    strips, s0 = [], None
+    for i, v in enumerate(list(on) + [False]):
+        if v and s0 is None:
+            s0 = i
+        elif not v and s0 is not None:
+            strips.append(i - s0); s0 = None
+    good = [w for w in strips if 0.3 * colw <= w <= 1.4 * colw]
+    return len(strips) >= 2 and len(good) >= 0.8 * len(strips)
+
+
 def ink_mask2(bgr, debug=None):
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     H0, W0 = gray.shape
@@ -80,7 +99,7 @@ def ink_mask2(bgr, debug=None):
     for i in range(1, n):
         x, y, bw, bh, a = st[i]
         fill = (ink[y:y + bh, x:x + bw] > 0).mean()
-        if bw > 2.2 * colw or (bw > 1.5 * colw and fill > 0.35):
+        if (bw > 2.2 * colw or (bw > 1.5 * colw and fill > 0.35)) and not text_block(ink[y:y + bh, x:x + bw], colw):
             pic[i] = True
     picmask = (pic[lab] * 255).astype(np.uint8)
     ink[picmask > 0] = 0
@@ -98,19 +117,22 @@ def split_wide(ink, boxes):
     ws = np.array([b[2] - b[0] for b in boxes])
     med = float(np.median(ws[inkamt >= np.median(inkamt)]))
     out = []
-    stack = list(boxes)
+    # each box carries the column width expected for it: after a split, the remainder
+    # is compared with the width of the piece just cut off (small-print blocks are narrower)
+    stack = [(b, med) for b in boxes]
     while stack:
-        x0, y0, x1, y1 = stack.pop(0)
+        (x0, y0, x1, y1), cw = stack.pop(0)
         w = x1 - x0
-        if w > 1.6 * med:
+        if w > 1.6 * cw:
             prof = (ink[y0:y1, x0:x1] > 0).sum(axis=0).astype(float)
             prof = np.convolve(prof, np.ones(5) / 5, mode="same")
-            lo, hi = int(0.6 * med), min(w - int(0.4 * med), int(1.4 * med))
+            lo, hi = int(0.6 * cw), min(w - int(0.4 * cw), int(1.4 * cw))
             if hi > lo:
                 k = lo + int(np.argmin(prof[lo:hi]))   # boundary nearest one column width
                 if prof[k] < 0.25 * prof.max():
-                    stack.insert(0, (x0 + k, y0, x1, y1))
-                    stack.insert(0, (x0, y0, x0 + k, y1))
+                    local = min(cw, max(k, 0.6 * med))
+                    stack.insert(0, ((x0 + k, y0, x1, y1), local))
+                    stack.insert(0, ((x0, y0, x0 + k, y1), cw))
                     continue
         out.append((x0, y0, x1, y1))
     return out
