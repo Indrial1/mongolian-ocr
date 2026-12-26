@@ -21,6 +21,15 @@ EDGE = re.compile(r"^([^᠀-᢯ ]*)(.*?)([^᠀-᢯ ]*)$", re.S)
 
 
 BACK, FRONT = set("\u1820\u1823\u1824"), set("\u1821\u1825\u1826")   # a o u  /  e ö ü
+FVS = re.compile("[\u180b\u180c\u180d\u180f]")
+MVS, NNBSP = "\u180e", "\u202f"
+VOWELS = set("\u1820\u1821\u1822\u1823\u1824\u1825\u1826\u1827\u180b\u180c\u180d\u180f")
+# letters that look the same in a suffix after the narrow space: u/ü, o/ö, a/e, t/d, q/γ
+FOLD = str.maketrans("\u1826\u1825\u1821\u1833\u182c", "\u1824\u1823\u1820\u1832\u182d")
+
+
+def plain(w):
+    return FVS.sub("", w)
 
 
 def harmonic(word):
@@ -45,6 +54,15 @@ class Corrector:
                     if part:
                         self.suffixes.add(part)
         self.joined = 0
+        # stem -> folded suffix -> {suffix spelling: count}, to pick e.g. ᠵᠢᠯ ᠦᠨ over ᠵᠢᠯ ᠤᠨ
+        self.sufidx = {}
+        for v in self.lex.values():
+            for w, n in v.items():
+                stem, sep, suf = w.partition(NNBSP)
+                if sep and stem and suf:
+                    d = self.sufidx.setdefault(plain(stem), {}).setdefault(plain(suf).translate(FOLD), {})
+                    d[suf] = d.get(suf, 0) + n
+        self.mvs = self.suffix_fixed = 0
 
     def core(self, tok):
         return EDGE.match(tok).group(2) if tok else tok
@@ -62,20 +80,62 @@ class Corrector:
                     - math.log(pw))
         return max(cands, key=score)
 
+    def cands(self, core):
+        return self.lex.get(".".join(map(str, self.shaper.shape(core)))) or {}
+
+    @staticmethod
+    def with_mvs(core):
+        """ᠣᠢᠷᠠ -> ᠣᠢᠷ᠎ᠠ: the detached final a/e that OCR tends to write without the MVS."""
+        stem, sep, rest = core.partition(NNBSP)
+        if MVS in stem or len(stem) < 3 or stem[-1] not in "\u1820\u1821" or stem[-2] in VOWELS:
+            return None
+        return stem[:-1] + MVS + stem[-1] + sep + rest
+
+    def fix_suffix(self, word):
+        """Choose the suffix spelling the corpus uses after this stem (u/ü, a/e ... look alike)."""
+        stem, sep, suf = word.partition(NNBSP)
+        if not sep or not suf:
+            return word
+        d = self.sufidx.get(plain(stem), {}).get(plain(suf).translate(FOLD))
+        if not d:
+            return word
+        cur = sum(n for x, n in d.items() if plain(x) == plain(suf))
+        st = set(plain(stem))
+        if not (st & (BACK | FRONT | {"\u1827"})) and not (st & {"\u182d", "\u182c"}):
+            # stem with only i and no g/q (ᠵᠢᠯ, ᠰᠢᠨ): front suffix (ᠦᠨ, ᠳᠦ, ᠡᠴᠡ). The corpus is split here.
+            front = {x: n for x, n in d.items() if not (set(x) & BACK)}
+            if front:
+                best = max(front, key=front.get)
+                if plain(best) != plain(suf):
+                    self.suffix_fixed += 1
+                    return stem + sep + best
+                return word
+        best = max(d, key=d.get)
+        if plain(best) != plain(suf) and d[best] >= 2 * cur + 2:
+            self.suffix_fixed += 1
+            return stem + sep + best
+        return word
+
     def fix_word(self, tok, prev="<s>", nxt="</s>"):
         pre, core, post = EDGE.match(tok).groups()
         if not PURE.match(core):
             return tok          # leave words with digits/Latin/CJK attached untouched
         self.total += 1
         core = unicodedata.normalize("NFC", core)
-        cands = self.lex.get(".".join(map(str, self.shaper.shape(core))))
+        cands = self.cands(core)
+        alt = self.with_mvs(core)
+        if alt:
+            c2 = self.cands(alt)
+            if c2 and sum(c2.values()) > 2 * sum(cands.values()):
+                cands = c2
+                self.mvs += 1
         if not cands:
             self.unknown += 1
-            return tok
+            return pre + self.fix_suffix(core) + post
         ok = {w: n for w, n in cands.items() if harmonic(w)}
         if not ok:                         # no spelling obeys vowel harmony (loanword?) -> keep OCR text
             return tok
-        best = self.choose(ok, prev, nxt)
+        best = self.fix_suffix(self.choose(ok, prev, nxt))
         if best != core:
             self.changed += 1
         return pre + best + post

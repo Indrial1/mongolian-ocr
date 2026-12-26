@@ -1,0 +1,43 @@
+# Mongolian websites to crawl - one link per line (an article link is best).
+# Anything after # is a note. Duplicates are fine: run  python3 dedupe_sites.py websites.txt
+# Status tags (optional, after the link):  [done] [blocked] [menksoft] [todo]
+
+https://nom.imu.edu.cn/en/journals/issue/1                 [done]     IMU journal, 13.1 M characters
+https://mwnew.nmgqq.com.cn/gzdt/2023-01-29/5656.html       [done]     nmgqq news, 4.2 M characters
+https://mgl.xilinhaote.gov.cn/1954.html                    [blocked]  robots.txt
+http://mgl.ningchengxian.gov.cn/mobile//1B353/1B3533/2021/11/8/5cb8ef48ab85ce8c5ed433e76c0c50c6.html  [blocked]  robots.txt
+https://nom.imu.edu.cn/en/cmpn/issue/1131                  [todo]     Inner Mongolia Social Sciences (Mongolian edition), Unicode
+
+# --- add new ones below ---
+https://mongolian.news.cn/                                                                           [todo]  +3 more start pages: https://mongolian.news.cn/ls/wh.htm https://mongolian.news.cn/ls/gnxw.htm https://mongolian.news.cn/ls/bsq.htm
+https://doc.onon.cn/g-1097.html?mid=1135&vt=1                                                        [todo]
+https://mgx.imu.edu.cn/info/1188/3203.htm                                                            [todo]  +1 more start pages: https://mgx.imu.edu.cn/mw/mengwen1.htm
+http://mgl.ahq.gov.cn/1B19101.html                                                                   [todo]
+http://mgl.huiminqu.gov.cn/1225/12255/2025/11/20/e134783dc763847dfd74a5760952a744.html               [todo]  +2 more start pages: http://mgl.huiminqu.gov.cn/1227/12272/2021/12/9/142299566c742b39dceb263398aa24f1.html http://mgl.huiminqu.gov.cn/1224/12244/2024/1/15/6e114e72befb1b1e18998a793984d0a7.html
+https://mgl.yks.gov.cn/1325/13254/ada3423683e3bf6a3563adcb7c2e6f0b1.html                             [todo]
+http://mgl.ybs.gov.cn/1B451/1B45110/4cabd130204e906a4c8521ed458382451.html                           [todo]
+http://mgl.ewenke.gov.cn/mobile/A01A48A01/14816/2026/10/22/d72fbfc858ce18ad6b0100508926f4d2.html     [todo]  +3 more start pages: https://mgl.ewenke.gov.cn/mobile/A01A48A01/14816/2026/10/22/d72fbfc858ce18ad6b0100508926f4d2.html http://mgl.ewenke.gov.cn/1481/14817/2bece11a5761d8f9fe68788cb117ff8d1.html http://mgl.ewenke.gov.cn/1481/14817/2026/7/10/242c0e2853415fb1ff93c9a6743ccf1c.html
+http://mgl.linxixian.gov.cn/1B371/1B3716/53a64a97a90529c954b8099157f4f10f1.html                      [todo]
+https://mgl.dwq.gov.cn/mobile//1B042/1B0422.html                                                     [todo]  +1 more start pages: https://mgl.dwq.gov.cn/1B045/1B0451/2021/8/11/155bfa4d56ad5a6a9f5a72279a4e8a5a.html
+http://mgl.hailar.gov.cn/1283/12833/2026/1/29/ae011cb37ca980f01b4281738ba459a2.html                  [todo]  +1 more start pages: http://mgl.hailar.gov.cn/1283/12833/2025/12/16/526eb093097086fe09d68050b8b880a0.html
+http://mgl.yjhl.gov.cn/1606/16061/2021/12/15/b8f4e2ceebf1e7fd7294752b7ecd1d75.html                   [todo]
+https://mgl.zlq.gov.cn/1B402/1B4023/6abab251881fcb24e94c25ba0687db611.html                           [todo]  +2 more start pages: https://mgl.zlq.gov.cn/25f7b4055904288caeae88750a6501d4 https://mgl.zlq.gov.cn/1B403/1B4035/1826f1779def11698d18f4c0866b21c51.html
+https://mgl.nmxhq.gov.cn/1B284.html                                                                  [todo]
+https://onon.cn/cn/home                                                                              [todo]
+https://mgl.sntzq.gov.cn/                                                                            [todo]
+http://mgl.mldw.gov.cn/U_index.html                                                                  [todo]
+https://mgl.fengzhen.gov.cn/1562/15622/2019/10/29/7e4ff6f2bed44a65efeb94f5c11b81ed.html              [todo]  +1 more start pages: https://mgl.fengzhen.gov.cn/1562/15624/2021/1/22/e460822491eb6c7cd9a9dcd87114efa8.html
+http://mgl.wnt.gov.cn/1752/17523/2016/4/5/4bad66a378200a1a47a6ee5f37ac4ead.html                      [todo]
+https://mgl.baotou.gov.cn/1257/12573/2017/12/28/ce6441ed352f04943310b76d34af6d37.html                [todo]
+https://mgl.xlgl.gov.cn/185/1857/2025/10/11/8feaa08d61710f7b3570fd036d58986d.html                    [todo]
+http://mgw.arq.gov.cn/147580a5b4aa1e3087303da8e83c63e8                                               [todo]
+http://mgl.nmgdk.gov.cn/1902/19022/ccfad9f7ef2dcb3a492073be94506ab61.html                            [todo]
+https://mgl.xinghe.gov.cn/mobile//1B123/1B1233/2019/11/5/01760d05a25bd8d12acf62ad38e23480.html       [todo]
+https://mgl.wulanchabu.gov.cn/1992/19925/2021/10/12/c478bbe93a204bb184c432f169b3aaa8.html            [todo]
+https://mgl.cyzq.gov.cn/1612/16121/2019/7/24/4349cf0a3969b7ec48614c68e32b79b8.html                   [todo]  +2 more start pages: https://mgl.cyzq.gov.cn/1612/16121/2019/8/2/ab95886a836ef3b4af60f2b8a27dd751.html https://mgl.cyzq.gov.cn/1612/16121/2019/7/18/f4823c7137af98e04f18589ffe97df35.html
+http://mgl.xinchengqu.gov.cn/1211/12113/2020/12/10/6c67b4951def358c947764ad42c173b3.html             [todo]
+http://mgl.alszq.gov.cn/A01A27A03/12734/be361e5122077765586ea61aaaac54391.html                       [todo]  +1 more start pages: http://mgl.alszq.gov.cn/1272/12722/2024/12/31/1dd672782c77eb6fdb74be98b897f26c.html
+http://mgl.hlbe.gov.cn/141/1040105/2025/12/26/1cbcd77544d845e20f982d4a0730fea4.html                  [todo]  +1 more start pages: http://mgl.hlbe.gov.cn/mobile//141/1416/2025/10/20/cc91c8ddba1402f7f5308c5dc7b76aea.html
+https://mgl.zxbq.gov.cn/1B412/1B4121/2022/1/6/9effc2301310e9132bd0a599adda25d3.html                  [todo]
+http://mgl.tuoxian.gov.cn/1163/11631/2018/11/16/a95771b624993fd9e309740914ed3e61.html                [todo]
+http://mgl.wuda.gov.cn/1B323/1B3235/2024/3/28/00aed460624a360a3639b307b5826141.html                  [todo]

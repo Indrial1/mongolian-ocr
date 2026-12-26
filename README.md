@@ -5,9 +5,9 @@ Runs locally on Windows, no internet needed after setup, no Linux/WSL needed.
 
 - finds the text columns on each page (also with coloured pictures or drawings on the page)
 - reads them with a neural network (trained with [Kraken](https://kraken.re), run here with ONNX Runtime)
-- fixes look-alike spellings (o/u, t/d, a/e …) with a word list of ~190,000 Mongolian words
+- fixes look-alike spellings (o/u, t/d, a/e …) with a word list of ~200,000 Mongolian words; restores the suffix space and the MVS, picks case suffixes by vowel harmony
 - repairs brackets, recognises numbers (0–9 and ᠐–᠙) and Latin letters
-- shows the scan and the recognised text side by side; download as `.txt`
+- shows the scan and the recognised text side by side; download as `.txt` or as a rebuilt PDF (original page, real selectable text)
 
 Works best on books printed in **Mongolian Baiti**; other fonts give lower accuracy.
 
@@ -33,11 +33,18 @@ The font Mongolian Baiti comes with Windows (`C:\Windows\Fonts\monbaiti.ttf`) an
 | `app/` | the program, `lexicon*.json` = word list for the spelling correction |
 | `models/` | recognition model (`*.onnx` + `*.codec.json`) |
 | `tools/` | converting a Kraken model (`.safetensors`) to ONNX, and checking the result |
+| `training/` | how the models are made: corpus, synthetic lines, training, evaluation (see `training/README.md`) |
+| `data/` | spelling standardisation list (one Unicode spelling per word) |
 
 ## Credits
 
 The line normalisation in `app/ocr_engine.py` is taken from Kraken
 (`kraken/lib/lineest.py`, © Benjamin Kiessling, Apache License 2.0).
+`training/menksoft2unicode.py` is a port of [mongol_code](https://github.com/amjil/mongol_code) (MIT).
+
+## Licence
+
+MIT, see `LICENSE` (code, word lists and models in this repository).
 
 ## Data sources
 

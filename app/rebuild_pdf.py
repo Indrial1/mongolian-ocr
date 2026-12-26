@@ -135,7 +135,20 @@ FIT_JS = """
     const all = g.els.map(e => fit.get(e).fs).sort((a, b) => a - b);
     const pick = full.length ? full : all;
     const target = pick[Math.floor(pick.length / 2)];
-    for (const el of g.els) el.style.fontSize = Math.min(target, fit.get(el).fs) + 'px';
+    for (const el of g.els) {
+      // same size as the neighbours; a column with more text is squeezed lengthwise
+      // (up to 30 %) instead of getting a smaller font, which shows much less
+      el.style.fontSize = target + 'px';
+      const h = el.clientHeight, need = el.scrollHeight;
+      if (need > h + 1) {
+        let r = h / need;
+        if (r < 0.7) { el.style.fontSize = (target * r / 0.7) + 'px'; r = 0.7; }
+        el.style.transformOrigin = 'top left';
+        el.style.transform = 'scaleY(' + r.toFixed(3) + ')';
+        el.style.height = (h / r) + 'px';
+      }
+      el.dataset.fs = el.style.fontSize; el.dataset.sq = el.style.transform || '';
+    }
   }
 }
 """
