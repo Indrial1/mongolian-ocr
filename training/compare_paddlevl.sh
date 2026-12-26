@@ -8,8 +8,9 @@ W=~/mongol/compare; mkdir -p $W && cd $W
 cp $SRC/{paddlevl_ocr,compare_paddlevl,eval_spell,eval_corrected,correct_text,mn_shape,brackets,suffix_rules}.py $SRC/lexicon*.json .
 if [ ! -d ~/paddlevl-env ]; then
   python3 -m venv ~/paddlevl-env
-  ~/paddlevl-env/bin/pip install -q "transformers[torch,vision]==5.25.0" accelerate
+  ~/paddlevl-env/bin/pip install -q "transformers[torch,vision]==5.25.0" accelerate einops
 fi
+~/paddlevl-env/bin/python -c "import einops" 2>/dev/null || ~/paddlevl-env/bin/pip install -q einops
 [ -s paddlevl_out.json ] || ~/paddlevl-env/bin/python paddlevl_ocr.py --list ~/mongol/v3/val_v3_clean.txt --n ${N:-200} --out paddlevl_out.json
 source ~/kraken-env/bin/activate
 [ -s v3_best.safetensors ] || { echo "run eval_spell.sh first"; exit 1; }
