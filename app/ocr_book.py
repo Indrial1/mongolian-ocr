@@ -127,9 +127,11 @@ def main():
     if corr:
         print(f"spelling: {corr.changed} of {corr.total} words corrected, {corr.unknown} not in lexicon")
     if not a.no_pdf:
-        subprocess.run([sys.executable, str(Path(__file__).with_name("rebuild_pdf.py")),
-                        *map(str, layouts), "--font", a.font,
-                        "--out", str(out / f"{stem}_rebuilt.pdf")], check=True)
+        r = subprocess.run([sys.executable, str(Path(__file__).with_name("rebuild_pdf.py")),
+                            *map(str, layouts), "--font", a.font,
+                            "--out", str(out / f"{stem}_rebuilt.pdf")])
+        if r.returncode != 0:      # keep the recognised text even if the PDF step fails
+            print("rebuilt PDF failed (see the message above); the text file is fine")
     print("done:", out)
 
 

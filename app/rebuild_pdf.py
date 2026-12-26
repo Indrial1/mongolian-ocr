@@ -16,7 +16,7 @@ Usage:
   python rebuild_pdf.py cut/*_layout.json --font monbaiti.ttf --out book.pdf
   python rebuild_pdf.py cut/*_layout.json --font monbaiti.ttf --out demo.pdf --placeholder Mongolian_SentenceDatabase.txt
 """
-import argparse, base64, html, json, random
+import argparse, base64, html, json, random, sys
 from pathlib import Path
 
 import cv2
@@ -114,9 +114,25 @@ html, body {{ margin: 0; }}
     tmp = Path(a.out).with_suffix(".html")
     tmp.write_text(doc, encoding="utf-8")
 
-    from playwright.sync_api import sync_playwright
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        sys.exit("rebuilt PDF needs the playwright package: run Setup.bat again "
+                 "(or .venv\\Scripts\\python -m pip install playwright)")
     with sync_playwright() as p:
-        b = p.chromium.launch(**({"executable_path": a.chrome} if a.chrome else {}))
+        b, errors = None, []
+        # Microsoft Edge comes with Windows, Chrome is often there too: no browser download needed.
+        tries = [{"executable_path": a.chrome}] if a.chrome else []
+        tries += [{"channel": "msedge"}, {"channel": "chrome"}, {}]
+        for kw in tries:
+            try:
+                b = p.chromium.launch(**kw)
+                break
+            except Exception as e:
+                errors.append(f"{kw or 'bundled chromium'}: {str(e).splitlines()[0]}")
+        if b is None:
+            sys.exit("no browser found for the rebuilt PDF (needs Microsoft Edge or Chrome):\n  "
+                     + "\n  ".join(errors))
         pg = b.new_page()
         pg.goto(tmp.resolve().as_uri())
         pg.evaluate("document.fonts.ready")

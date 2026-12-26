@@ -6,3 +6,4 @@ opencv-python-headless
 pymupdf
 flask
 uharfbuzz
+playwright
