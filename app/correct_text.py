@@ -40,7 +40,10 @@ def harmonic(word):
 
 
 class Corrector:
-    def __init__(self, lexicon_path, font_path):
+    def __init__(self, lexicon_path, font_path, join=None):
+        # join: turn "word suffix" into "word<NNBSP>suffix". None = only on lines without any
+        # NNBSP (older models); False for models that write the suffix space themselves (v4b+)
+        self.join = join
         self.lex = json.load(open(lexicon_path, encoding="utf-8"))
         cp = lexicon_path.replace(".json", "_context.json")
         self.ctx = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
@@ -154,7 +157,8 @@ class Corrector:
         return " ".join(out)
 
     def fix(self, line):
-        line = self.join_suffixes(line)
+        if self.join or (self.join is None and NNBSP not in line):
+            line = self.join_suffixes(line)
         toks = line.split(" ")
         out = []
         for i, t in enumerate(toks):

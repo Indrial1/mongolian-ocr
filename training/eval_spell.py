@@ -43,6 +43,7 @@ def main():
     ap.add_argument('--lexicon', required=True)
     ap.add_argument('--font', required=True)
     ap.add_argument('--n', type=int, default=500)
+    ap.add_argument('--no-join', action='store_true', help='model writes NNBSP itself: no suffix joining')
     a = ap.parse_args()
     ok = []
     for p in [Path(x) for x in open(a.list).read().split()]:
@@ -52,7 +53,7 @@ def main():
     random.Random(7).shuffle(ok)
     ok = ok[:a.n]
     out = recognise([p for p, _ in ok], a.model, 'cpu')
-    cor = Corrector(a.lexicon, a.font)
+    cor = Corrector(a.lexicon, a.font, join=False if a.no_join else None)
     raw = [(g, out[p]) for p, g in ok]
     spell = [(g, fix_suffixes(cor.fix(norm(out[p])))[0]) for p, g in ok]
     print(f'{len(ok)} test lines, model {a.model}\n')

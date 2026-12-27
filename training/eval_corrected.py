@@ -42,7 +42,7 @@ def recognise(paths, model, device, batch=400):
         args = ["kraken", "-d", device]
         for k, p in enumerate(part):
             args += ["-i", str(p), str(tmp / f"{s + k}.txt")]
-        args += ["ocr", "-m", str(model), "--no-segmentation"]
+        args += ["ocr", "-m", str(model), "--no-segmentation", "--no-reorder"]
         r = subprocess.run(args, capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit("kraken failed:\n" + r.stderr[-3000:])

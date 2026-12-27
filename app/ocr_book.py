@@ -65,6 +65,16 @@ def cut_page(img_path, workdir):
 _ENGINE = {}
 
 
+def writes_nnbsp(model):
+    """True if the model can output the suffix space itself (v4b and later): then the
+    spellchecker must not turn normal spaces into NNBSP."""
+    codec = Path(str(model)).with_suffix(".codec.json")
+    try:
+        return any(s == "\u202f" for _, s in json.loads(codec.read_text(encoding="utf-8"))["l2c"])
+    except Exception:
+        return False
+
+
 def recognise(layout, workdir, model, device):
     if not layout["columns"]:
         return
@@ -80,7 +90,7 @@ def recognise(layout, workdir, model, device):
     for c in layout["columns"]:
         img = workdir / c["file"]
         args += ["-i", str(img), str(img.with_suffix(".txt"))]
-    args += ["ocr", "-m", str(model), "--no-segmentation"]
+    args += ["ocr", "-m", str(model), "--no-segmentation", "--no-reorder"]   # reordering drops the MVS
     r = subprocess.run(args, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("kraken failed:\n" + r.stdout[-2000:] + r.stderr[-3000:])
@@ -105,7 +115,7 @@ def main():
     corr = None
     if a.lexicon:
         from correct_text import Corrector
-        corr = Corrector(a.lexicon, a.font)
+        corr = Corrector(a.lexicon, a.font, join=False if writes_nnbsp(a.model) else None)
 
     stem = Path(a.source).stem
     layouts, pages_txt = [], []
