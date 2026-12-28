@@ -65,6 +65,22 @@ def cut_page(img_path, workdir):
 _ENGINE = {}
 
 
+class Standard:
+    """Spelling list (status=apply) + unicode_rules + vowel-harmony suffixes."""
+    def __init__(self, csv_path):
+        from apply_spelling import Speller
+        from suffix_rules import fix_suffixes
+        self.sp, self.fs = Speller(str(csv_path)), fix_suffixes
+        self.changed = self.total = self.unknown = 0
+
+    def fix(self, line):
+        self.total += len(line.split())
+        before = self.sp.changed
+        out, k = self.fs(self.sp.fix(line))
+        self.changed += self.sp.changed - before + k
+        return out
+
+
 def writes_nnbsp(model):
     """True if the model can output the suffix space itself (v4b and later): then the
     spellchecker must not turn normal spaces into NNBSP."""
@@ -114,8 +130,14 @@ def main():
     work = out / "work"; work.mkdir(exist_ok=True)
     corr = None
     if a.lexicon:
-        from correct_text import Corrector
-        corr = Corrector(a.lexicon, a.font, join=False if writes_nnbsp(a.model) else None)
+        spelling = Path(__file__).resolve().parent.parent / "data" / "mongol_spelling_changes.csv"
+        if writes_nnbsp(a.model) and spelling.exists():
+            # v4b and later: one standard spelling per word (spelling list + look-alike rules),
+            # then case suffixes by vowel harmony. Measured best for these models.
+            corr = Standard(spelling)
+        else:
+            from correct_text import Corrector
+            corr = Corrector(a.lexicon, a.font, join=False if writes_nnbsp(a.model) else None)
 
     stem = Path(a.source).stem
     layouts, pages_txt = [], []
