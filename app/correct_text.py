@@ -23,6 +23,7 @@ EDGE = re.compile(r"^([^᠀-᢯ ]*)(.*?)([^᠀-᢯ ]*)$", re.S)
 BACK, FRONT = set("\u1820\u1823\u1824"), set("\u1821\u1825\u1826")   # a o u  /  e ö ü
 FVS = re.compile("[\u180b\u180c\u180d\u180f]")
 MVS, NNBSP = "\u180e", "\u202f"
+YI = re.compile("\u202f\u1835\u1822(?![\u1820-\u1842\u180b-\u180d])")
 VOWELS = set("\u1820\u1821\u1822\u1823\u1824\u1825\u1826\u1827\u180b\u180c\u180d\u180f")
 # letters that look the same in a suffix after the narrow space: u/ü, o/ö, a/e, t/d, q/γ
 FOLD = str.maketrans("\u1826\u1825\u1821\u1833\u182c", "\u1824\u1823\u1820\u1832\u182d")
@@ -157,6 +158,8 @@ class Corrector:
         return " ".join(out)
 
     def fix(self, line):
+        # older models never write the suffix space, so a normal space before a suffix is
+        # turned into NNBSP; a model that writes NNBSP itself (v4+) is trusted as it is
         if self.join or (self.join is None and NNBSP not in line):
             line = self.join_suffixes(line)
         toks = line.split(" ")
@@ -165,7 +168,9 @@ class Corrector:
             prev = self.core(out[-1]) if out else "<s>"
             nxt = self.core(toks[i + 1]) if i + 1 < len(toks) else "</s>"
             out.append(self.fix_word(t, prev or "<s>", nxt or "</s>"))
-        return " ".join(out)
+        # accusative after a vowel is ᠶ᠋ᠢ; with FVS1 its ᠶ looks exactly like ᠵ, so OCR reads ᠵᠢ,
+        # which is never a suffix
+        return YI.sub("\u202f\u1836\u180b\u1822", " ".join(out))
 
 
 def main():
