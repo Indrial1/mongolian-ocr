@@ -9,7 +9,13 @@ Runs locally on Windows, no internet needed after setup, no Linux/WSL needed.
 - repairs brackets, recognises numbers (0–9 and ᠐–᠙) and Latin letters
 - shows the scan and the recognised text side by side; download as `.txt` or as a rebuilt PDF (original page, real selectable text)
 
-Works best on books printed in **Mongolian Baiti**; other fonts give lower accuracy.
+Model **v4b** (default, `models/mongol_v4b.onnx`): trained on synthetic lines in 26 Mongolian fonts; about 97 % of characters and 90 % of words right on the test lines, 95–99 % characters depending on the font. `mongol_v2.onnx` is the older model (Mongolian Baiti only).
+
+## Accuracy per font
+
+![Accuracy per font](docs/accuracy_per_font.jpg)
+
+Test lines are synthetic (rendered fonts with scan effects); real scans give lower numbers.
 
 ## Setup (once)
 
