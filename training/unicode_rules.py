@@ -1,0 +1,36 @@
+"""
+Fixed rules for spellings that look exactly the same in print but are different Unicode.
+Used on OCR output (correct_text.py) and on training text (apply_spelling.py), so the model
+learns one spelling and the spellchecker writes the same one.
+
+  1. accusative ᠶᠢ after the suffix space: ᠵᠢ -> ᠶ᠋ᠢ   (ᠶ with FVS1 is drawn like ᠵ;
+     ᠵᠢ is never a suffix), same for genitive ᠵᠢᠨ -> ᠶ᠋ᠢᠨ
+  2. reflexive / instrumental after a consonant: ᠵᠶ᠋ᠠᠨ ᠵᠶ᠋ᠡᠨ ᠵᠶ᠋ᠠᠷ ᠵᠶ᠋ᠡᠷ -> ᠢ᠋ᠶ᠋ᠠᠨ ...
+     (old encoding wrote the initial ᠢ᠋ of the suffix as ᠵ)
+  3. Chinese loan syllables with -eng: consonant + ᠸ + ᠩ -> consonant + ᠧ + ᠩ (ᠹᠸᠩ -> ᠹᠧᠩ, fENg)
+"""
+import re
+
+N = "\u202f"
+L = "[\u1820-\u1842\u180b-\u180d]"            # letters + FVS: "the word goes on"
+CONS = "[\u1828-\u1842]"                       # consonants (incl. foreign-word letters)
+RULES = [
+    (re.compile(N + "\u1835\u1822(\u1828?)(?!" + L + ")"), N + "\u1836\u180b\u1822\\1"),
+    (re.compile(N + "\u1835\u1836\u180b([\u1820\u1821])([\u1828\u1837])(?!" + L + ")"),
+     N + "\u1822\u180b\u1836\u180b\\1\\2"),
+    (re.compile("(" + CONS + ")\u1838\u1829"), "\\1\u1827\u1829"),
+]
+
+
+def standardize(text):
+    """Returns (text, number of changes)."""
+    n = 0
+    for rx, rep in RULES:
+        text, k = rx.subn(rep, text)
+        n += k
+    return text, n
+
+
+if __name__ == "__main__":
+    for t in ["ᠵᠡᠷᠭᠡ\u202fᠵᠢ", "ᠮᠣᠷᠢ\u202fᠵᠢᠨ ᠵᠢᠯ", "ᠭᠡᠷ\u202fᠵᠶ᠋ᠡᠨ", "ᠠᠷᠭ᠎ᠠ\u202fᠵᠶ᠋ᠠᠷ", "ᠹᠸᠩ ᠮᠸᠩ ᠸᠠᠩ ᠡᠸᠩ", "ᠵᠢᠷᠭᠤᠭ᠎ᠠ"]:
+        print(repr(t), "->", repr(standardize(t)[0]))

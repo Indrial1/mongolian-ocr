@@ -8,6 +8,8 @@ Whole words and stems before a suffix space (NNBSP) are replaced; FVS are ignore
 """
 import csv, re, sys
 
+from unicode_rules import standardize
+
 FVS = re.compile('[\u180b\u180c\u180d\u180f]')
 EDGE = re.compile(r'^([^\u180b-\u180f\u1820-\u18af\u202f]*)(.*?)([^\u180b-\u180f\u1820-\u18af\u202f]*)$', re.S)
 
@@ -40,7 +42,9 @@ class Speller:
         return pre + new + post
 
     def fix(self, line):
-        return ' '.join(self.word(t) for t in line.split(' '))
+        line, k = standardize(' '.join(self.word(t) for t in line.split(' ')))
+        self.changed += k
+        return line
 
 
 if __name__ == '__main__':

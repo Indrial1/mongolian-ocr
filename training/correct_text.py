@@ -14,7 +14,8 @@ Usage:
 """
 import argparse, json, math, os, re, sys, unicodedata
 
-from mn_shape import Shaper
+from mn_shape import Shaper, glyph_canon
+from unicode_rules import standardize
 
 PURE = re.compile("^[\u1800-\u18AF\u202F\u200C\u200D]*[\u1800-\u18AF][\u1800-\u18AF\u202F\u200C\u200D]*$")
 EDGE = re.compile(r"^([^᠀-᢯ ]*)(.*?)([^᠀-᢯ ]*)$", re.S)
@@ -23,7 +24,6 @@ EDGE = re.compile(r"^([^᠀-᢯ ]*)(.*?)([^᠀-᢯ ]*)$", re.S)
 BACK, FRONT = set("\u1820\u1823\u1824"), set("\u1821\u1825\u1826")   # a o u  /  e ö ü
 FVS = re.compile("[\u180b\u180c\u180d\u180f]")
 MVS, NNBSP = "\u180e", "\u202f"
-YI = re.compile("\u202f\u1835\u1822(?![\u1820-\u1842\u180b-\u180d])")
 VOWELS = set("\u1820\u1821\u1822\u1823\u1824\u1825\u1826\u1827\u180b\u180c\u180d\u180f")
 # letters that look the same in a suffix after the narrow space: u/ü, o/ö, a/e, t/d, q/γ
 FOLD = str.maketrans("\u1826\u1825\u1821\u1833\u182c", "\u1824\u1823\u1820\u1832\u182d")
@@ -41,7 +41,7 @@ def harmonic(word):
 
 
 class Corrector:
-    def __init__(self, lexicon_path, font_path, join=None):
+    def __init__(self, lexicon_path, font_path, join=None, canon=False):
         # join: turn "word suffix" into "word<NNBSP>suffix". None = only on lines without any
         # NNBSP (older models); False for models that write the suffix space themselves (v4b+)
         self.join = join
@@ -49,6 +49,15 @@ class Corrector:
         cp = lexicon_path.replace(".json", "_context.json")
         self.ctx = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         self.shaper = Shaper(font_path)
+        # merge shape keys of glyphs that look identical (see mn_shape.glyph_canon)
+        self.canon = glyph_canon(font_path) if canon else None
+        if self.canon:
+            merged = {}
+            for k, v in self.lex.items():
+                d = merged.setdefault(self.key_of(int(x) for x in k.split(".") if x), {})
+                for w, n in v.items():
+                    d[w] = d.get(w, 0) + n
+            self.lex = merged
         self.changed = self.unknown = self.total = 0
         # suffixes that are written after a narrow space (NNBSP), e.g. ᠤ᠋ᠨ ᠶ᠋ᠢ ᠳ᠋ᠤ᠌
         self.suffixes = set()
@@ -66,7 +75,7 @@ class Corrector:
                 if sep and stem and suf:
                     d = self.sufidx.setdefault(plain(stem), {}).setdefault(plain(suf).translate(FOLD), {})
                     d[suf] = d.get(suf, 0) + n
-        self.mvs = self.suffix_fixed = 0
+        self.mvs = self.suffix_fixed = self.rules = 0
 
     def core(self, tok):
         return EDGE.match(tok).group(2) if tok else tok
@@ -84,8 +93,14 @@ class Corrector:
                     - math.log(pw))
         return max(cands, key=score)
 
+    def key_of(self, glyphs):
+        if self.canon:
+            glyphs = (self.canon.get(g, g) for g in glyphs)
+            glyphs = [g for g in glyphs if g is not None]
+        return ".".join(map(str, glyphs))
+
     def cands(self, core):
-        return self.lex.get(".".join(map(str, self.shaper.shape(core)))) or {}
+        return self.lex.get(self.key_of(self.shaper.shape(core))) or {}
 
     @staticmethod
     def with_mvs(core):
@@ -168,9 +183,10 @@ class Corrector:
             prev = self.core(out[-1]) if out else "<s>"
             nxt = self.core(toks[i + 1]) if i + 1 < len(toks) else "</s>"
             out.append(self.fix_word(t, prev or "<s>", nxt or "</s>"))
-        # accusative after a vowel is ᠶ᠋ᠢ; with FVS1 its ᠶ looks exactly like ᠵ, so OCR reads ᠵᠢ,
-        # which is never a suffix
-        return YI.sub("\u202f\u1836\u180b\u1822", " ".join(out))
+        # fixed rules for look-alikes (ᠵᠢ -> ᠶ᠋ᠢ, ᠹᠸᠩ -> ᠹᠧᠩ ...), see unicode_rules.py
+        line, k = standardize(" ".join(out))
+        self.rules += k
+        return line
 
 
 def main():

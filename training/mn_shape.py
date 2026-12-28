@@ -73,3 +73,30 @@ class Shaper:
         infos = lib.hb_buffer_get_glyph_infos(buf, ctypes.byref(n))
         # hb_glyph_info_t = 5 x uint32; glyph id is the first field
         return tuple(infos[i * 5] for i in range(n.value))
+
+
+def glyph_canon(font_path, q=10):
+    """Glyphs that are drawn the same get one id: some fonts (Mongolian Baiti) keep separate,
+    but identical, glyphs for look-alike letters (initial ᠣ/ᠤ, ᠵ / ᠶ with FVS1 ...), so a glyph
+    sequence alone would call them different. Outlines are compared shifted to x=0 and rounded
+    to q font units. Empty glyphs (zero-width marks of FVS etc.) map to None: dropped."""
+    from fontTools.ttLib import TTFont
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    font = TTFont(font_path)
+    gs, order = font.getGlyphSet(), font.getGlyphOrder()
+    first, canon = {}, {}
+    for i, name in enumerate(order):
+        pen = DecomposingRecordingPen(gs)
+        try:
+            gs[name].draw(pen)
+        except Exception:
+            canon[i] = i
+            continue
+        pts = [p for _, args in pen.value for p in args]
+        if not pts:
+            canon[i] = None
+            continue
+        mx = min(x for x, _ in pts)
+        sig = tuple((op, tuple((round((x - mx) / q), round(y / q)) for x, y in args)) for op, args in pen.value)
+        canon[i] = first.setdefault(sig, i)
+    return canon

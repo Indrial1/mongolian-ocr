@@ -5,7 +5,7 @@ set -e
 source ~/kraken-env/bin/activate
 SRC=/mnt/d/RECOVERY_FERTIG/LANG/mongolian/mongol_ocr
 W=~/mongol/compare; mkdir -p $W && cd $W
-cp $SRC/{eval_spell,eval_corrected,correct_text,mn_shape,brackets,suffix_rules}.py $SRC/lexicon*.json .
+cp $SRC/{eval_spell,eval_corrected,correct_text,mn_shape,brackets,suffix_rules,unicode_rules}.py $SRC/lexicon*.json .
 V=${V:-v4}; LIST=${LIST:-$HOME/mongol/v4/val_v4_clean.txt}
 BEST=$(ls ~/mongol/$V/model_$V/checkpoint_*-0.*.ckpt | sed 's/-v1//' | sort -t- -k2 -n | tail -1)
 BEST=$(ls ${BEST%.ckpt}*.ckpt | head -1)

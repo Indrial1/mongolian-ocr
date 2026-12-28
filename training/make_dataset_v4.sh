@@ -13,7 +13,7 @@ cp $SRC/{gen_lines,hb_render,filter_lines,clean_lists,mn_shape}.py .
 cp -r $SRC/bgtex .
 # corpus v4 = corpus v3 (suffixes fixed) + daily Q&A corpus (te ri ge le hu & Siriguleng Wang, sciencedb 00347)
 if [ ! -f corpus.txt ]; then
-  cp $SRC/{build_corpus,normalize_crawled,suffix_rules,build_lexicon,apply_spelling}.py .
+  cp $SRC/{build_corpus,normalize_crawled,suffix_rules,build_lexicon,apply_spelling,unicode_rules}.py .
   python build_corpus.py --font $S/monbaiti.ttf --out qa_built.txt $S/qa_clean.txt
   python - <<'PY'
 import random

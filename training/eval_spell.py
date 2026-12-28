@@ -44,6 +44,7 @@ def main():
     ap.add_argument('--font', required=True)
     ap.add_argument('--n', type=int, default=500)
     ap.add_argument('--no-join', action='store_true', help='model writes NNBSP itself: no suffix joining')
+    ap.add_argument('--no-canon', action='store_true', help='old look-alike test (glyph ids only)')
     a = ap.parse_args()
     ok = []
     for p in [Path(x) for x in open(a.list).read().split()]:
@@ -53,7 +54,7 @@ def main():
     random.Random(7).shuffle(ok)
     ok = ok[:a.n]
     out = recognise([p for p, _ in ok], a.model, 'cpu')
-    cor = Corrector(a.lexicon, a.font, join=False if a.no_join else None)
+    cor = Corrector(a.lexicon, a.font, join=False if a.no_join else None, canon=False)
     raw = [(g, out[p]) for p, g in ok]
     spell = [(g, fix_suffixes(cor.fix(norm(out[p])))[0]) for p, g in ok]
     print(f'{len(ok)} test lines, model {a.model}\n')
@@ -67,7 +68,7 @@ def main():
         ch, wd = score(pairs, **kw)
         print(f'{name:28}{ch:11.2f}%{wd:9.2f}%')
     print('\n(loose = suffix space vs normal space and MVS ignored; old scoring = NNBSP silently counted as a space)')
-    print(f'\nspellchecker: {cor.changed} words changed, {cor.mvs} MVS restored, {cor.suffix_fixed} suffixes fixed')
+    print(f'\nspellchecker: {cor.changed} words changed, {cor.mvs} MVS restored, {cor.suffix_fixed} suffixes fixed, {cor.rules} look-alike rules')
     print('\nspaces (truth / raw / spellchecked), whole test set:')
     for label, ch in [('normal space', ' '), ('suffix space NNBSP', '\u202f'), ('MVS', '\u180e')]:
         t = sum(g.count(ch) for g, _ in raw); r = sum(o.count(ch) for _, o in raw); q = sum(o.count(ch) for _, o in spell)
