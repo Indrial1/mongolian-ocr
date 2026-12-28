@@ -8,6 +8,7 @@ Runs locally on Windows, no internet needed after setup, no Linux/WSL needed.
 - fixes look-alike spellings (o/u, t/d, a/e …) with a word list of ~200,000 Mongolian words; restores the suffix space and the MVS, picks case suffixes by vowel harmony
 - repairs brackets, recognises numbers (0–9 and ᠐–᠙) and Latin letters
 - shows the scan and the recognised text side by side; download as `.txt` or as a rebuilt PDF (original page, real selectable text)
+- choose the output font for the viewer and the rebuilt PDF (put extra `.ttf`/`.otf` fonts into `fonts/`)
 
 Model **v4b** (default, `models/mongol_v4b.onnx`): trained on synthetic lines in 26 Mongolian fonts; about 97 % of characters and 90 % of words right on the test lines, 95–99 % characters depending on the font. `mongol_v2.onnx` is the older model (Mongolian Baiti only).
 

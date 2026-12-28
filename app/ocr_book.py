@@ -119,7 +119,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source", help="PDF or page image")
     ap.add_argument("--model", required=True)
-    ap.add_argument("--font", required=True)
+    ap.add_argument("--font", required=True, help="Mongolian Baiti: used by the spellchecker's shape keys")
+    ap.add_argument("--pdf-font", default=None, help="font for the rebuilt PDF (default: --font)")
     ap.add_argument("--lexicon", default=None, help="lexicon.json for spelling correction (optional)")
     ap.add_argument("--out", default="ocr_out")
     ap.add_argument("--device", default="cuda:0")
@@ -160,7 +161,7 @@ def main():
         print(f"spelling: {corr.changed} of {corr.total} words corrected, {corr.unknown} not in lexicon")
     if not a.no_pdf:
         r = subprocess.run([sys.executable, str(Path(__file__).with_name("rebuild_pdf.py")),
-                            *map(str, layouts), "--font", a.font,
+                            *map(str, layouts), "--font", a.pdf_font or a.font,
                             "--out", str(out / f"{stem}_rebuilt.pdf")])
         if r.returncode != 0:      # keep the recognised text even if the PDF step fails
             print("rebuilt PDF failed (see the message above); the text file is fine")
