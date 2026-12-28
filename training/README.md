@@ -45,6 +45,7 @@ Network (VGSL): `[1,120,0,1 Cr3,13,32 Do0.1,2 Mp2,2 Cr3,13,32 Do0.1,2 Mp2,2 Cr3,
 | Script | What it does |
 |---|---|
 | `eval_spell.sh` / `eval_spell.py` | best checkpoint on 500 test lines: raw, after spellcheck, strict and loose, space statistics |
+| `eval_fonts.sh` / `eval_fonts.py` | accuracy per font on the v4 validation lines (truth and output standardised with the spelling list) |
 | `correct_text.py` | spellchecker: look-alike spellings by lexicon + context, suffix space, MVS restore, suffix per stem |
 | `compare_image2bichig.sh` | head-to-head with [tugstugi/image2bichig](https://github.com/tugstugi/mongolian-nlp) |
 | `compare_paddlevl.sh`, `paddlevl_ocr.py` | head-to-head with [PaddleOCR-VL-1.8](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) |

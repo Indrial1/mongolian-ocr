@@ -14,6 +14,7 @@ from correct_text import Corrector
 from suffix_rules import fix_suffixes
 from eval_spell import norm, score
 from compare_image2bichig import their_model
+from unicode_rules import standardize
 
 
 def main():
@@ -27,7 +28,9 @@ def main():
     a = ap.parse_args()
     d = json.load(open(a.paddle, encoding='utf-8'))
     paths = [Path(p) for p in d['out']]
-    gt = {p: Path(str(p)[:-4] + '.gt.txt').read_text(encoding='utf-8').strip() for p in paths}
+    # the test text gets the same look-alike rules as the spellchecker (ᠵᠢ->ᠶ᠋ᠢ, ᠹᠸᠩ->ᠹᠧᠩ ...):
+    # they only change invisible encoding, and they apply to every model alike
+    gt = {p: standardize(Path(str(p)[:-4] + '.gt.txt').read_text(encoding='utf-8').strip())[0] for p in paths}
 
     ours = recognise(paths, a.ours, 'cpu')
     cor = Corrector(a.lexicon, a.font, join=False)          # v4b writes the suffix space itself
@@ -44,7 +47,7 @@ def main():
         c, w = score(pairs); cl, wl = score(pairs, loose=True)
         exact = sum(norm(g) == norm(o) for g, o in pairs)
         print(f'{name:30}{c:13.2f}%{w:13.2f}%{cl:12.2f}%{wl:12.2f}%{exact:12d}')
-    print('\n(strict = suffix space NNBSP and MVS must be right; loose = ignored; FVS ignored everywhere)')
+    print('\n(strict = suffix space NNBSP and MVS must be right; loose = ignored; FVS ignored everywhere;\n test text re-encoded with unicode_rules.py look-alike rules)')
     json.dump([{'file': str(p), 'truth': gt[p], 'image2bichig': i2b[p], 'paddle': d['out'][str(p)],
                 'raw': ours[p], 'spell': spell[p]} for p in paths],
               open('compare_all_out.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
