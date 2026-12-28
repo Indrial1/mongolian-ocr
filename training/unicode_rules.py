@@ -8,6 +8,9 @@ learns one spelling and the spellchecker writes the same one.
   2. reflexive / instrumental after a consonant: ᠵᠶ᠋ᠠᠨ ᠵᠶ᠋ᠡᠨ ᠵᠶ᠋ᠠᠷ ᠵᠶ᠋ᠡᠷ -> ᠢ᠋ᠶ᠋ᠠᠨ ...
      (old encoding wrote the initial ᠢ᠋ of the suffix as ᠵ)
   3. Chinese loan syllables with -eng: consonant + ᠸ + ᠩ -> consonant + ᠧ + ᠩ (ᠹᠸᠩ -> ᠹᠧᠩ, fENg)
+  4. dative/locative after a word ending in ᠪ ᠭ ᠰ ᠳ ᠷ ("BGSDR"): suffix ᠳ -> ᠲ
+     (ᠭᠡᠷ ᠳᠦ -> ᠭᠡᠷ ᠲᠦ, ᠤᠯᠤᠰ ᠳᠡᠬᠢ -> ᠤᠯᠤᠰ ᠲᠡᠬᠢ). Only suffixes after the suffix space:
+     inside a word ᠭᠳ is normal (passive -ᠭᠳᠠ-: ᠬᠣᠯᠪᠣᠭᠳᠠᠯ, ᠮᠡᠳᠡᠭᠳᠡᠯ).
 """
 import re
 
@@ -19,6 +22,9 @@ RULES = [
     (re.compile(N + "\u1835\u1836\u180b([\u1820\u1821])([\u1828\u1837])(?!" + L + ")"),
      N + "\u1822\u180b\u1836\u180b\\1\\2"),
     (re.compile("(" + CONS + ")\u1838\u1829"), "\\1\u1827\u1829"),
+    (re.compile("([\u182a\u182d\u1830\u1833\u1837][\u180b-\u180d]?)" + N + "\u1833[\u180b-\u180d]?"
+                "(?=(?:[\u1824\u1826](?:\u1837|\u1828\u1822)?|[\u1820\u1821]\u182c\u1822)(?!" + L + "))"),
+     "\\1" + N + "\u1832"),
 ]
 
 
@@ -32,5 +38,6 @@ def standardize(text):
 
 
 if __name__ == "__main__":
-    for t in ["ᠵᠡᠷᠭᠡ\u202fᠵᠢ", "ᠮᠣᠷᠢ\u202fᠵᠢᠨ ᠵᠢᠯ", "ᠭᠡᠷ\u202fᠵᠶ᠋ᠡᠨ", "ᠠᠷᠭ᠎ᠠ\u202fᠵᠶ᠋ᠠᠷ", "ᠹᠸᠩ ᠮᠸᠩ ᠸᠠᠩ ᠡᠸᠩ", "ᠵᠢᠷᠭᠤᠭ᠎ᠠ"]:
+    for t in ["ᠵᠡᠷᠭᠡ\u202fᠵᠢ", "ᠮᠣᠷᠢ\u202fᠵᠢᠨ ᠵᠢᠯ", "ᠭᠡᠷ\u202fᠵᠶ᠋ᠡᠨ", "ᠠᠷᠭ᠎ᠠ\u202fᠵᠶ᠋ᠠᠷ", "ᠹᠸᠩ ᠮᠸᠩ ᠸᠠᠩ ᠡᠸᠩ", "ᠵᠢᠷᠭᠤᠭ᠎ᠠ",
+              "ᠭᠡᠷ\u202fᠳᠦ ᠤᠯᠤᠰ\u202fᠳᠡᠬᠢ ᠪᠢᠴᠢᠭ᠌\u202fᠳ᠋ᠡᠬᠢ ᠨᠠᠳᠠ\u202fᠳᠤ ᠬᠣᠯᠪᠣᠭᠳᠠᠯ ᠭᠡᠷ\u202fᠳᠦᠨᠢ"]:
         print(repr(t), "->", repr(standardize(t)[0]))
